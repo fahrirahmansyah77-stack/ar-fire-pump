@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <title>AR Fire Pump | Media Pembelajaran</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    :root { color-scheme: dark; --accent:#f04438; --panel:#101820; --muted:#aebbc7; }
+    * { box-sizing:border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; font-family:Arial, sans-serif; background:#090e13; }
+    a-scene { position:fixed; inset:0; z-index:1; }
+    .topbar {
+      position:fixed; z-index:5; top:0; left:0; right:0;
+      padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display:flex; align-items:center; justify-content:space-between;
+      background:linear-gradient(180deg,rgba(5,10,15,.82),rgba(5,10,15,0));
+      pointer-events:none;
+    }
+    .brand { font-weight:800; letter-spacing:.08em; font-size:14px; color:white; }
+    .brand span { color:#ff665c; }
+    .status { font-size:11px; color:#e8edf2; background:rgba(0,0,0,.45); padding:7px 10px; border-radius:30px; }
+    .intro {
+      position:fixed; z-index:10; inset:0; display:flex; align-items:center; justify-content:center;
+      padding:22px; background:rgba(5,10,15,.88); color:white; text-align:center;
+    }
+    .intro-card { width:min(440px,100%); padding:26px 22px; border:1px solid #34414d; border-radius:22px; background:#111b25; box-shadow:0 20px 60px #0008; }
+    .mark { font-size:42px; margin-bottom:8px; }
+    h1 { margin:0 0 10px; font-size:25px; }
+    .intro p { color:#b8c4cf; line-height:1.55; font-size:14px; }
+    button {
+      border:0; border-radius:12px; padding:14px 20px; width:100%; margin-top:12px;
+      background:#e63d35; color:white; font-weight:800; font-size:15px; cursor:pointer;
+    }
+    .hint { font-size:12px!important; color:#8f9daa!important; }
+    .info {
+      position:fixed; z-index:8; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom));
+      max-height:47vh; overflow:auto; display:none; padding:17px;
+      color:#f7f9fb; background:rgba(13,22,31,.94); border:1px solid #586675;
+      border-radius:18px; box-shadow:0 12px 40px #0008; backdrop-filter:blur(12px);
+    }
+    .info.show { display:block; }
+    .eyebrow { color:#ff8178; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .info h2 { font-size:21px; margin:6px 0 8px; }
+    .info p { color:#d0d8df; font-size:13px; line-height:1.5; margin:0 0 11px; }
+    .info h3 { font-size:12px; margin:10px 0 6px; color:#fff; }
+    .parts { display:flex; flex-wrap:wrap; gap:6px; }
+    .parts span { font-size:11px; color:#e8edf2; padding:6px 9px; border:1px solid #465461; border-radius:20px; background:#1c2935; }
+    .close {
+      position:absolute; right:12px; top:12px; width:auto; margin:0; padding:7px 10px;
+      border:1px solid #596875; background:#253442; font-size:12px;
+    }
+    .scan-note {
+      position:fixed; z-index:4; left:50%; transform:translateX(-50%); top:74px;
+      padding:8px 12px; border-radius:20px; background:rgba(0,0,0,.48);
+      color:#fff; font-size:12px; white-space:nowrap; pointer-events:none;
+    }
+    @media (min-width:700px) {
+      .info { left:auto; right:22px; bottom:22px; width:390px; max-height:60vh; }
+      .scan-note { top:86px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">AR <span>FIRE PUMP</span></div>
+    <div class="status" id="status">SIAP MEMULAI</div>
+  </div>
+  <div class="scan-note" id="scanNote" style="display:none">Arahkan kamera ke salah satu gambar pompa</div>
+
+  <div class="intro" id="intro">
+    <div class="intro-card">
+      <div class="mark">🚒</div>
+      <h1>AR Fire Pump</h1>
+      <p>Media pembelajaran interaktif sistem pompa pemadam kebakaran. Tekan tombol di bawah, izinkan akses kamera, lalu arahkan kamera ke salah satu dari lima gambar target.</p>
+      <button id="startButton">Mulai pemindaian AR</button>
+      <p class="hint">Gunakan website melalui HTTPS dan izinkan akses kamera.</p>
+    </div>
+  </div>
+
+  <section class="info" id="infoPanel" aria-live="polite">
+    <button class="close" id="closePanel" aria-label="Tutup panel">Tutup ✕</button>
+    <div class="eyebrow" id="pumpNumber">POMPA 01</div>
+    <h2 id="pumpTitle">Fire Pump</h2>
+    <p id="pumpDescription"></p>
+    <h3>Komponen yang dapat dikenali</h3>
+    <div class="parts" id="pumpParts"></div>
+  </section>
+
+  <!-- Target order must match Image 1–5 order in the MindAR compiler. -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: #scanNote; uiLoading: #status"
+    color-space="sRGB"
+    renderer="colorManagement: true; physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity id="target0" mindar-image-target="targetIndex: 0"></a-entity>
+    <a-entity id="target1" mindar-image-target="targetIndex: 1"></a-entity>
+    <a-entity id="target2" mindar-image-target="targetIndex: 2"></a-entity>
+    <a-entity id="target3" mindar-image-target="targetIndex: 3"></a-entity>
+    <a-entity id="target4" mindar-image-target="targetIndex: 4"></a-entity>
+  </a-scene>
+
+  <script>
+    const pumpInfo = [
+      {
+        number: "POMPA 01",
+        title: "Fire Pump Elektrik",
+        description: "Unit pompa pemadam kebakaran dengan penggerak motor listrik. Pompa ini digunakan untuk menyuplai air bertekanan ke jaringan proteksi kebakaran, sesuai rancangan dan kapasitas sistem.",
+        parts: ["Rumah pompa", "Motor listrik", "Kopling", "Pressure gauge", "Pipa hisap & tekan", "Valve", "Rangka dasar"]
+      },
+      {
+        number: "POMPA 02",
+        title: "Diesel Engine Fire Pump",
+        description: "Unit pompa pemadam kebakaran yang digerakkan mesin diesel. Sistem ini dapat digunakan sebagai penggerak pompa ketika dirancang sebagai bagian dari instalasi proteksi kebakaran.",
+        parts: ["Mesin diesel", "Radiator", "Panel kontrol", "Tangki bahan bakar", "Knalpot", "Rumah pompa", "Pipa dan valve"]
+      },
+      {
+        number: "POMPA 03",
+        title: "Vertical Turbine Fire Pump",
+        description: "Pompa vertikal yang mengambil air dari sumber di bawah permukaan dan mengalirkannya ke sistem. Jenis ini dapat digunakan pada instalasi yang membutuhkan konfigurasi pompa vertikal, sesuai desain sistem.",
+        parts: ["Motor vertikal", "Discharge head", "Kolom pompa", "Poros", "Bowl assembly", "Saringan"]
+      },
+      {
+        number: "POMPA 04",
+        title: "Horizontal Centrifugal Fire Pump",
+        description: "Pompa sentrifugal horizontal dengan motor listrik sebagai penggerak. Putaran impeller menghasilkan aliran air menuju sisi keluaran pompa untuk menyuplai jaringan proteksi kebakaran.",
+        parts: ["Casing pompa", "Motor listrik", "Kopling", "Pelindung kopling", "Flange", "Pressure gauge", "Base frame"]
+      },
+      {
+        number: "POMPA 05",
+        title: "Vertical Multistage Pump",
+        description: "Pompa bertingkat dengan susunan impeller secara vertikal. Konfigurasi multistage dapat meningkatkan tekanan air; penggunaannya pada sistem kebakaran harus mengikuti spesifikasi dan persetujuan desain instalasi.",
+        parts: ["Motor listrik", "Badan pompa", "Tahap impeller", "Pipa hisap", "Pipa tekan", "Pressure gauge", "Valve"]
+      }
+    ];
+
+    const panel = document.getElementById("infoPanel");
+    const status = document.getElementById("status");
+    const scanNote = document.getElementById("scanNote");
+    let currentTarget = null;
+
+    function showPump(index) {
+      const item = pumpInfo[index];
+      if (!item) return;
+      currentTarget = index;
+      document.getElementById("pumpNumber").textContent = item.number;
+      document.getElementById("pumpTitle").textContent = item.title;
+      document.getElementById("pumpDescription").textContent = item.description;
+      const parts = document.getElementById("pumpParts");
+      parts.replaceChildren(...item.parts.map(part => {
+        const tag = document.createElement("span");
+        tag.textContent = part;
+        return tag;
+      }));
+      panel.classList.add("show");
+      status.textContent = "GAMBAR TERDETEKSI";
+    }
+
+    function hidePump(index) {
+      if (currentTarget !== index) return;
+      currentTarget = null;
+      panel.classList.remove("show");
+      status.textContent = "MENCARI GAMBAR";
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const target = document.getElementById("target" + i);
+      target.addEventListener("targetFound", () => showPump(i));
+      target.addEventListener("targetLost", () => hidePump(i));
+    }
+
+    document.getElementById("startButton").addEventListener("click", async () => {
+      const scene = document.querySelector("a-scene");
+      const system = scene.systems["mindar-image-system"];
+      try {
+        status.textContent = "MEMULAI KAMERA...";
+        await system.start();
+        document.getElementById("intro").style.display = "none";
+        scanNote.style.display = "block";
+        status.textContent = "MENCARI GAMBAR";
+      } catch (error) {
+        console.error(error);
+        status.textContent = "KAMERA GAGAL DIAKTIFKAN";
+        alert("Kamera belum dapat diaktifkan. Pastikan website dibuka melalui HTTPS dan izin kamera diberikan pada browser.");
+      }
+    });
+
+    document.getElementById("closePanel").addEventListener("click", () => {
+      panel.classList.remove("show");
+    });
+  </script>
+</body>
+</html>
